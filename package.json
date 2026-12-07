@@ -29,11 +29,18 @@
     "esbuild": "npm:esbuild-wasm@^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
-    "jsdom": "^30.1.3",
+    "jsdom": "^31.0.1",
     "prettier": "^3.10.2",
     "rollup": "npm:@rollup/wasm-node@^4.70.0"
   },
   "engines": {
     "node": ">=22"
+  },
+  "//overrides": "test-exclude (via c8 12, latest) still pins minimatch ^10 / glob ^13: forced to the patched majors until it updates.",
+  "overrides": {
+    "test-exclude": {
+      "minimatch": "^11.0.11",
+      "glob": "^14.0.8"
+    }
   }
 }
