@@ -178,6 +178,8 @@ $("active-filters").addEventListener("click", (e) => {
     const k = rm.slice(5);
     state.kinds.add(k);
     document.querySelector(`[data-kind="${k}"]`).setAttribute("aria-pressed", "true");
+    // Same rule as the Crypt button: the library type filter can't hold with crypt on.
+    if (k === "crypt" && state.type) setComboValue("type", "");
   } else if (rm.startsWith("rarity:")) {
     const r = rm.slice(7);
     state.rarities.add(r);

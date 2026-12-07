@@ -59,7 +59,12 @@ const fixture = {
 
 // Load index.html as the document, but strip the module <script> so jsdom
 // doesn't try to fetch it (we'll run the real script via dynamic import).
-const html = readFileSync(resolve(ROOT, "index.html"), "utf8").replace(/<script\s+type="module"[^>]*><\/script>/i, "");
+// styles.css is inlined so getComputedStyle sees the real display rules
+// (jsdom has no layout, but it does run the cascade).
+const css = readFileSync(resolve(ROOT, "assets/styles.css"), "utf8");
+const html = readFileSync(resolve(ROOT, "index.html"), "utf8")
+  .replace(/<script\s+type="module"[^>]*><\/script>/i, "")
+  .replace("</head>", `<style>${css}</style></head>`);
 const dom = new JSDOM(html, { url: "http://localhost/", pretendToBeVisual: true });
 
 // Some Node 24+ globals (navigator, location) are read-only getters on the
@@ -133,6 +138,22 @@ test("DOM smoke: clicking a card opens the modal with its name", async () => {
   await new Promise((r) => setTimeout(r, 200));
 });
 
+test("DOM smoke: the open modal is displayed and focused before .open lands", async () => {
+  const modal = document.getElementById("modal");
+  document.querySelector(".card").click();
+  // Synchronously, before the requestAnimationFrame that adds .open.
+  assert.equal(modal.classList.contains("open"), false);
+  assert.notEqual(window.getComputedStyle(modal).display, "none", "modal must be displayed to take focus");
+  assert.equal(document.activeElement, document.getElementById("modal-close"));
+  // jsdom has neither navigator.share nor navigator.clipboard.
+  const share = document.getElementById("modal-share");
+  assert.equal(share.hidden, true);
+  assert.equal(window.getComputedStyle(share).display, "none", "hidden share button must not render");
+  document.getElementById("modal-close").click();
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(window.getComputedStyle(modal).display, "none");
+});
+
 test("DOM smoke: search input narrows the grid (debounced)", async () => {
   const q = document.getElementById("q");
   q.value = "Govern";
@@ -186,6 +207,19 @@ test("DOM smoke: kind toggle filters out crypt cards", async () => {
   // Restore
   document.querySelector('[data-kind="crypt"]').click();
   await new Promise((r) => setTimeout(r, 30));
+});
+
+test("DOM smoke: the Crypt off chip also clears the library type filter", async () => {
+  const cb = document.getElementById("cb-type");
+  cb.querySelector(".combobox-btn").click();
+  cb.querySelector('.combobox-option[data-value="Action"]').click();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(document.querySelectorAll(".card").length, 1, "a type filter turns crypt off");
+  document.querySelector('#active-filters [data-rm="kind:crypt"]').click();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(document.querySelector('#active-filters [data-rm="type"]'), null, "type filter cleared");
+  assert.equal(document.querySelectorAll(".card").length, 3);
+  assert.equal(document.querySelector('[data-kind="crypt"]').getAttribute("aria-pressed"), "true");
 });
 
 test("DOM smoke: a hashchange to a card name opens its modal", async () => {

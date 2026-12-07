@@ -560,17 +560,24 @@ input[type="search"]:focus {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.92);
-  display: none;
+  display: flex;
   z-index: 100;
   padding: 1.5rem;
   overflow: auto;
   cursor: zoom-out;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.18s ease;
 }
+/* The `hidden` attribute drives display, not .open: openModal() focuses the
+ * close button synchronously, before .open lands on the next frame, and an
+ * element inside display:none cannot take focus. .open only fades it in. */
+.modal[hidden] {
+  display: none;
+}
 .modal.open {
-  display: flex;
   opacity: 1;
+  pointer-events: auto;
 }
 .modal-nav {
   position: fixed;
@@ -647,6 +654,10 @@ input[type="search"]:focus {
 .modal-share {
   right: calc(4rem + var(--safe-right));
   font-size: 1rem;
+}
+/* display:flex above would override the hidden attribute. */
+.modal-share[hidden] {
+  display: none;
 }
 .modal-share svg {
   width: 18px;
