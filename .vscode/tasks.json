@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "strumenti: prepara",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/prepara-strumenti.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "test",
+      "type": "process",
+      "command": "${workspaceFolder}/../.strumenti/node-24/npm.cmd",
+      "args": ["test"],
+      "options": {
+        "env": {
+          "PATH": "${workspaceFolder}/../.strumenti/node-24;${env:PATH}"
+        }
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "lint",
+      "type": "process",
+      "command": "${workspaceFolder}/../.strumenti/node-24/npm.cmd",
+      "args": ["run", "lint"],
+      "options": {
+        "env": {
+          "PATH": "${workspaceFolder}/../.strumenti/node-24;${env:PATH}"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}
