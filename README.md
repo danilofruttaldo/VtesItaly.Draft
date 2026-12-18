@@ -60,11 +60,27 @@ Concurrency is per job: `ci` and `lighthouse` cancel an older in-flight run on t
 
 One-time repo setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is served at `https://<user>.github.io/<repo>/`.
 
+### Node tooling
+
+No Node to install on Windows. `prepara-strumenti.ps1` downloads the Node of `.nvmrc` (only the major is written there) into `C:\src\.strumenti\node-<major>`, the folder shared by all projects in `C:\src`: no admin rights, SHA-256 checked, native ARM64 on the Surface. Deleting `.strumenti` removes everything.
+
+```powershell
+.\prepara-strumenti.ps1          # once, and after a .nvmrc bump (-Aggiorna also fetches newer patches)
+. .\prepara-strumenti.ps1        # same, and puts that Node first in PATH of the current shell
+npm ci
+npm run dev                      # http://localhost:8765
+```
+
+`-NodeArch x64` installs an x64 Node in `node-<major>-x64`, only for a native module that has no ARM64 build.
+
+In VS Code (`.vscode/`) the integrated terminal, the dev launch configuration and the tasks (`strumenti: prepara`, `test`, ...) already use `../.strumenti/node-<major>`.
+
+The Node version lives only in `.nvmrc`: CI reads it with `setup-node` (`node-version-file`), and the copies that have to repeat it (`engines` in `package.json`, the paths in `.vscode/`, the workflows) are checked by `tests/versions.test.mjs`, so a bump forgotten halfway fails the tests.
+
 ### Run locally
 
 ```
 npm run dev        # @web/dev-server on http://localhost:8765 (watch + live-reload + opens the browser)
-                   # ⚠️ engines now require Node >=22 (was >=20): @web/dev-server 1.0 asks for it.
                    # No gate covers the dev server, so smoke-test it by hand after each bump.
 ```
 
