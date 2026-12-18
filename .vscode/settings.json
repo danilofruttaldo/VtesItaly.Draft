@@ -1,7 +1,9 @@
 {
   // Strumenti del progetto in C:\src\.strumenti (vedi prepara-strumenti.ps1):
-  // Node della versione di .nvmrc. Niente Node di sistema.
+  // Node della versione di .nvmrc e Python di .python-version (ambiente .venv).
+  // Niente Node o Python di sistema.
   "terminal.integrated.env.windows": {
-    "PATH": "${workspaceFolder}/../.strumenti/node-24;${env:PATH}"
-  }
+    "PATH": "${workspaceFolder}/.venv/Scripts;${workspaceFolder}/../.strumenti/node-24;${env:PATH}"
+  },
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe"
 }

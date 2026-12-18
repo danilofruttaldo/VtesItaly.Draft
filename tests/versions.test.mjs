@@ -50,6 +50,31 @@ test("the shared vtesItaly.code-workspace, if present, uses the same Node", () =
   assert.deepEqual(new Set(found), new Set([NODE]));
 });
 
+/* Python likewise lives only in .python-version (major.minor): setup-python reads it in CI,
+ * prepara-strumenti.ps1 creates .venv with it, and ruff's target-version must match. */
+const PYTHON = read(".python-version").trim();
+
+test(".python-version holds major.minor only", () => {
+  assert.match(PYTHON, /^\d+\.\d+$/);
+});
+
+for (const file of readdirSync(join(ROOT, ".github/workflows")).filter((f) => /\.ya?ml$/.test(f))) {
+  test(`workflow ${file} takes Python only from .python-version`, () => {
+    const text = read(`.github/workflows/${file}`);
+    const setups = text.match(/uses: actions\/setup-python@/g)?.length ?? 0;
+    const fromFile = text.match(/python-version-file: \.python-version/g)?.length ?? 0;
+    assert.equal(fromFile, setups);
+    assert.doesNotMatch(text, /^\s*python-version:/m);
+    if (/\bpython -m /.test(text)) assert.ok(setups > 0, "runs python without actions/setup-python");
+  });
+}
+
+test("ruff targets the Python of .python-version", () => {
+  const target = read("ruff.toml").match(/^target-version\s*=\s*"py(\d)(\d+)"/m);
+  assert.ok(target, "no target-version in ruff.toml");
+  assert.equal(`${target[1]}.${target[2]}`, PYTHON);
+});
+
 test("no Dockerfile pins another Node", () => {
   if (!existsSync(join(ROOT, "Dockerfile"))) return;
   for (const m of read("Dockerfile").matchAll(/FROM node:(\d+)/g)) assert.equal(m[1], NODE);

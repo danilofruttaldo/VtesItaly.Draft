@@ -60,13 +60,15 @@ Concurrency is per job: `ci` and `lighthouse` cancel an older in-flight run on t
 
 One-time repo setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is served at `https://<user>.github.io/<repo>/`.
 
-### Node tooling
+### Node and Python tooling
 
-No Node to install on Windows. `prepara-strumenti.ps1` downloads the Node of `.nvmrc` (only the major is written there) into `C:\src\.strumenti\node-<major>`, the folder shared by all projects in `C:\src`: no admin rights, SHA-256 checked, native ARM64 on the Surface. Deleting `.strumenti` removes everything.
+No Node or Python to install on Windows. `prepara-strumenti.ps1` downloads the Node of `.nvmrc` (only the major is written there) into `C:\src\.strumenti\node-<major>`, the folder shared by all projects in `C:\src`: no admin rights, SHA-256 checked, native ARM64 on the Surface. Deleting `.strumenti` removes everything.
+
+Python works the same way: the version is in `.python-version` (major.minor), `prepara-strumenti.ps1` fetches [uv](https://docs.astral.sh/uv/) into `C:\src\.strumenti\uv` (SHA-256 checked), lets it download that Python into `C:\src\.strumenti\python` (never the system one) and creates `.venv` in the repo with `requirements-dev.txt` (ruff). Dot-sourced, it also puts `.venv\Scripts` first in PATH, so `python -m ruff` and the Python half of `npm test` use it (`scripts/run-tests.mjs` picks `.venv` even without PATH). The OCR pipeline packages of `requirements.txt` (easyocr pulls PyTorch, several GB) stay on demand: `.strumenti\uv\uv.exe pip install --python .venv\Scripts\python.exe -r requirements.txt`.
 
 ```powershell
 .\prepara-strumenti.ps1          # once, and after a .nvmrc bump (-Aggiorna also fetches newer patches)
-. .\prepara-strumenti.ps1        # same, and puts that Node first in PATH of the current shell
+. .\prepara-strumenti.ps1        # same, and puts that Node and .venv first in PATH of the current shell
 npm ci
 npm run dev                      # http://localhost:8765
 ```
@@ -74,6 +76,8 @@ npm run dev                      # http://localhost:8765
 `-NodeArch x64` installs an x64 Node in `node-<major>-x64`, only for a native module that has no ARM64 build.
 
 In VS Code (`.vscode/`) the integrated terminal, the dev launch configuration and the tasks (`strumenti: prepara`, `test`, ...) already use `../.strumenti/node-<major>`.
+
+The Python version lives only in `.python-version`: CI reads it with `setup-python` (`python-version-file`) and `ruff.toml` repeats it as `target-version`, both checked by the same test.
 
 The Node version lives only in `.nvmrc`: CI reads it with `setup-node` (`node-version-file`), and the copies that have to repeat it (`engines` in `package.json`, the paths in `.vscode/`, the workflows) are checked by `tests/versions.test.mjs`, so a bump forgotten halfway fails the tests.
 
@@ -97,7 +101,6 @@ provides the tooling that CI and `npm run ci:verify` run.
 
 ```
 npm install                            # one-time (JS dev tooling)
-pip install -r requirements-dev.txt    # one-time (Python lint/format)
 npm test                               # node --test (core.mjs) + jsdom DOM smoke + axe-core a11y + python unittest
 npm run test:coverage                  # same suite under c8 with thresholds gated (65/60/70/65)
 npm run lint                           # ESLint over assets/, sw.js, scripts/*.mjs, tests/

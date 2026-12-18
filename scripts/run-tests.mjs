@@ -11,7 +11,7 @@
  * the Python pack rather than failing — CI has Python installed, and local
  * contributors editing JS shouldn't be blocked by missing Python.
  */
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,7 +51,9 @@ if (jsFiles.length === 0) {
 run(process.execPath, ["--test", ...jsFiles], "node --test");
 
 if (hasPythonTests(join(ROOT, "tests"))) {
-  const py = process.platform === "win32" ? "python" : "python3";
+  // The .venv of prepara-strumenti.ps1 (Python of .python-version) when there is one.
+  const venv = join(ROOT, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+  const py = existsSync(venv) ? venv : process.platform === "win32" ? "python" : "python3";
   const probe = spawnSync(py, ["--version"], { stdio: "ignore" });
   if (probe.status === 0) {
     run(py, ["-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], "python unittest");
