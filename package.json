@@ -34,7 +34,7 @@
     "rollup": "npm:@rollup/wasm-node@^4.70.0"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "//overrides": "test-exclude (via c8 12, latest) still pins minimatch ^10 / glob ^13: forced to the patched majors until it updates.",
   "overrides": {
